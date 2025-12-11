@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>LangChain4j RAG Chatbot Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+        #output {
+            white-space: pre-wrap;
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin-top: 20px;
+            height: 250px;
+            overflow-y: auto;
+            background: #f7f7f7;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Chat with RAG Bot (Spring Boot + LangChain4j + Ollama)</h2>
+
+<h3>Simple Chat</h3>
+<input id="msg" type="text" size="50" placeholder="Type your message..." />
+<button onclick="sendMessage()">Send</button>
+
+<h3>Chat with Document</h3>
+<input id="msg2" type="text" size="50" placeholder="Ask about your uploaded document..." />
+<input id="file" type="file" />
+<button onclick="sendWithDocument()">Upload & Ask</button>
+
+<pre id="output"></pre>
+
+<script>
+    async function sendMessage() {
+        const message = document.getElementById("msg").value;
+        const output = document.getElementById("output");
+        output.textContent = "";
+
+        const response = await fetch("http://localhost:8080/chat?message=" + encodeURIComponent(message));
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+
+        while (true) {
+            const {value, done} = await reader.read();
+            if (done) break;
+            output.textContent += decoder.decode(value);
+        }
+    }
+
+    async function sendWithDocument() {
+        const message = document.getElementById("msg2").value;
+        const file = document.getElementById("file").files[0];
+        const output = document.getElementById("output");
+        output.textContent = "";
+
+        const formData = new FormData();
+        formData.append("message", message);
+        if (file) formData.append("file", file);
+
+        const response = await fetch("http://localhost:8080/chat/load", {
+            method: "POST",
+            body: formData
+        });
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+
+        while (true) {
+            const {value, done} = await reader.read();
+            if (done) break;
+            output.textContent += decoder.decode(value);
+        }
+    }
+</script>
+
+</body>
+</html>
